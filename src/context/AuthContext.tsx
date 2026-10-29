@@ -1,63 +1,54 @@
-import { createContext, useContext, useState } from 'react';
-import type { ReactNode } from 'react';
-import clienteApi from '../api/clienteApi';
-import type { Usuario } from '../tipos/usuario';
-import { tokenVencido } from '../utilidades/sesion';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { api, tokenStorage } from '../api/client';
+import type { Rol, Usuario } from '../types';
 
-export type MotivoCierre = 'inactividad' | null;
-
-interface ContextoAuth {
+interface AuthCtx {
   usuario: Usuario | null;
-  motivoCierre: MotivoCierre; // por qué se cerró la última sesión, para avisar en el login
-  iniciarSesion: (email: string, password: string) => Promise<void>;
-  cerrarSesion: (motivo?: MotivoCierre) => void;
+  cargando: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => void;
+  tieneRol: (...roles: Rol[]) => boolean;
 }
 
-const AuthContext = createContext<ContextoAuth | null>(null);
+const AuthContext = createContext<AuthCtx | null>(null);
 
-// al abrir la app recupero la sesión, pero solo si el token sigue vigente
-function leerUsuarioGuardado(): Usuario | null {
-  const token = localStorage.getItem('token');
-  const guardado = localStorage.getItem('usuario');
-
-  if (!token || !guardado || tokenVencido(token)) {
-    localStorage.removeItem('token');
-    localStorage.removeItem('usuario');
-    return null;
-  }
-  return JSON.parse(guardado);
-}
-
+// Guarda quién está logueado y lo comparte con toda la app
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [usuario, setUsuario] = useState<Usuario | null>(leerUsuarioGuardado);
-  const [motivoCierre, setMotivoCierre] = useState<MotivoCierre>(null);
+  const [usuario, setUsuario] = useState<Usuario | null>(null);
+  const [cargando, setCargando] = useState(true);
 
-  async function iniciarSesion(email: string, password: string) {
-    const { data } = await clienteApi.post('/autenticacion/iniciar-sesion', { email, password });
-    // guardo token y usuario para no perderlos al recargar
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('usuario', JSON.stringify(data.usuario));
-    setUsuario(data.usuario);
-    setMotivoCierre(null);
-  }
+  // Al abrir la app, si hay token guardado, recupero el usuario
+  useEffect(() => {
+    if (!tokenStorage.get()) { setCargando(false); return; }
+    api.get('/auth/me')
+      .then((r) => setUsuario(r.data.usuario))
+      .catch(() => tokenStorage.clear())
+      .finally(() => setCargando(false));
+  }, []);
 
-  function cerrarSesion(motivo: MotivoCierre = null) {
-    localStorage.removeItem('token');
-    localStorage.removeItem('usuario');
-    setMotivoCierre(motivo);
-    setUsuario(null); // al quedar sin usuario, RutaProtegida lleva al login
-  }
+  const login = async (email: string, password: string) => {
+    const r = await api.post('/auth/login', { email, password });
+    tokenStorage.set(r.data.token);
+    setUsuario(r.data.usuario);
+  };
+
+  const logout = () => {
+    tokenStorage.clear();
+    setUsuario(null);
+  };
+
+  const tieneRol = (...roles: Rol[]) => !!usuario && roles.includes(usuario.rol);
 
   return (
-    <AuthContext.Provider value={{ usuario, motivoCierre, iniciarSesion, cerrarSesion }}>
+    <AuthContext.Provider value={{ usuario, cargando, login, logout, tieneRol }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
-// atajo para leer la sesión desde cualquier pantalla
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
-  const contexto = useContext(AuthContext);
-  if (!contexto) throw new Error('useAuth tiene que usarse dentro de AuthProvider');
-  return contexto;
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth tiene que usarse dentro de AuthProvider');
+  return ctx;
 }

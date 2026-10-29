@@ -1,47 +1,53 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
-import Login from './paginas/Login/Login';
-import RecuperarClave from './paginas/RecuperarClave/RecuperarClave';
-import RestablecerClave from './paginas/RestablecerClave/RestablecerClave';
-import Inicio from './paginas/Inicio/Inicio';
-import Pacientes from './paginas/Pacientes/Pacientes';
-import Agenda from './paginas/Agenda/Agenda';
-import RutaProtegida from './componentes/RutaProtegida';
-import Layout from './componentes/Layout/Layout';
-import EnConstruccion from './componentes/EnConstruccion';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
+import Layout, { SoloRoles } from './components/Layout';
+import Login from './pages/auth/Login';
+import OlvideClave from './pages/auth/OlvideClave';
+import ResetClave from './pages/auth/ResetClave';
+import Dashboard from './pages/Dashboard';
+import Pacientes from './pages/Pacientes';
+import PacienteDetalle from './pages/PacienteDetalle';
+import Turnos from './pages/Turnos';
+import MiAgenda from './pages/MiAgenda';
+import Medicos from './pages/Medicos';
+import Horarios from './pages/Horarios';
+import Catalogo, { ESPECIALIDADES, OBRAS_SOCIALES } from './pages/Catalogo';
+import Reportes from './pages/Reportes';
+import Usuarios from './pages/Usuarios';
+import Auditoria from './pages/Auditoria';
+import Perfil from './pages/Perfil';
 
+// Rutas de la app. Las de adentro de <Layout> exigen sesión; SoloRoles filtra por rol.
 export default function App() {
   return (
-    <Routes>
-      {/* rutas públicas: no piden estar logueado */}
-      <Route path="/login" element={<Login />} />
-      <Route path="/recuperar-clave" element={<RecuperarClave />} />
-      <Route path="/restablecer-clave" element={<RestablecerClave />} />
+    <BrowserRouter>
+      <AuthProvider>
+        <ToastProvider>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/olvide-clave" element={<OlvideClave />} />
+            <Route path="/reset-password" element={<ResetClave />} />
 
-      {/* todo lo de adentro pide estar logueado y usa el menú */}
-      <Route element={<RutaProtegida />}>
-        <Route element={<Layout />}>
-          <Route path="/inicio" element={<Inicio />} />
-          <Route path="/reportes" element={<EnConstruccion titulo="Reportes" />} />
-
-          <Route element={<RutaProtegida roles={['Recepcion', 'Medico']} />}>
-            <Route path="/pacientes" element={<Pacientes />} />
-          </Route>
-
-          <Route element={<RutaProtegida roles={['Recepcion']} />}>
-            <Route path="/turnos" element={<Agenda />} />
-          </Route>
-
-          <Route element={<RutaProtegida roles={['Medico']} />}>
-            <Route path="/atencion" element={<EnConstruccion titulo="Atención" />} />
-          </Route>
-
-          <Route element={<RutaProtegida roles={['Admin']} />}>
-            <Route path="/usuarios" element={<EnConstruccion titulo="Usuarios" />} />
-          </Route>
-        </Route>
-      </Route>
-
-      <Route path="*" element={<Navigate to="/login" replace />} />
-    </Routes>
+            <Route element={<Layout />}>
+              <Route index element={<Dashboard />} />
+              <Route path="pacientes" element={<Pacientes />} />
+              <Route path="pacientes/:id" element={<PacienteDetalle />} />
+              <Route path="turnos" element={<SoloRoles roles={['ADMIN', 'RECEPCIONISTA']}><Turnos /></SoloRoles>} />
+              <Route path="mi-agenda" element={<SoloRoles roles={['MEDICO']}><MiAgenda /></SoloRoles>} />
+              <Route path="medicos" element={<SoloRoles roles={['ADMIN', 'RECEPCIONISTA']}><Medicos /></SoloRoles>} />
+              <Route path="horarios" element={<Horarios />} />
+              <Route path="obras-sociales" element={<SoloRoles roles={['ADMIN']}><Catalogo key="os" config={OBRAS_SOCIALES} /></SoloRoles>} />
+              <Route path="especialidades" element={<SoloRoles roles={['ADMIN']}><Catalogo key="esp" config={ESPECIALIDADES} /></SoloRoles>} />
+              <Route path="reportes" element={<Reportes />} />
+              <Route path="usuarios" element={<SoloRoles roles={['ADMIN']}><Usuarios /></SoloRoles>} />
+              <Route path="auditoria" element={<SoloRoles roles={['ADMIN']}><Auditoria /></SoloRoles>} />
+              <Route path="perfil" element={<Perfil />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </ToastProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
