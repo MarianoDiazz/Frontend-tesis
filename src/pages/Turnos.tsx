@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../context/ToastContext';
@@ -27,6 +28,24 @@ export default function Turnos() {
   const [abierto, setAbierto] = useState<Turno | null>(null);
   const [reprogramar, setReprogramar] = useState<Turno | null>(null);
   const [vista, setVista] = useVistaAgenda();
+
+  // Enlaces del asistente: /turnos?fecha=aaaa-mm-dd  y  /turnos?nuevo=1&medico=1&fecha=...&hora=10:20
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const f = params.get('fecha');
+    const fechaOk = f && /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : null;
+    if (!fechaOk && !params.get('nuevo')) return;
+    if (fechaOk) setFecha(fechaOk);
+    if (params.get('nuevo')) {
+      const h = params.get('hora');
+      setNuevo({
+        medico_id: params.get('medico') || '',
+        fecha: fechaOk || hoyISO(),
+        hora: h && /^\d{2}:\d{2}$/.test(h) ? `${h}:00` : undefined,
+      });
+    }
+    setParams({}, { replace: true });
+  }, [params, setParams]);
 
   // médicos y sus horarios cambian poco: se cargan una vez
   const { data: columnas } = useCarga<Columna[]>(async () => {

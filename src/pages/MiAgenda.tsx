@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { api, erroresCampos, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -22,6 +22,15 @@ export default function MiAgenda() {
   const [abierto, setAbierto] = useState<Turno | null>(null);
   const [atendiendo, setAtendiendo] = useState<Turno | null>(null);
   const [vista, setVista] = useVistaAgenda();
+
+  // Enlace del asistente: /mi-agenda?fecha=aaaa-mm-dd
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const f = params.get('fecha');
+    if (!f) return;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(f)) setFecha(f);
+    setParams({}, { replace: true });
+  }, [params, setParams]);
 
   const { data: columna } = useCarga<Columna>(async () => {
     const [m, h] = await Promise.all([
