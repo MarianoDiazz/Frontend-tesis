@@ -5,6 +5,8 @@ import { useToast } from '../context/ToastContext';
 import { useCarga } from '../hooks/useCarga';
 import { AlertaError, Cargando, Vacio, COLOR_ESTADO, TEXTO_ESTADO } from '../components/ui';
 import AgendaDia, { type Columna } from '../components/AgendaDia';
+import AgendaLista, { SelectorVista } from '../components/AgendaLista';
+import { useVistaAgenda } from '../hooks/useVistaAgenda';
 import DetalleTurno from '../components/DetalleTurno';
 import { NuevoTurnoModal, ReprogramarModal } from '../components/TurnoModales';
 import { fechaLarga, hora, hoyISO, sumarDias } from '../utils/formato';
@@ -24,6 +26,7 @@ export default function Turnos() {
   const [nuevo, setNuevo] = useState<{ medico_id?: string; fecha?: string; hora?: string } | null>(null);
   const [abierto, setAbierto] = useState<Turno | null>(null);
   const [reprogramar, setReprogramar] = useState<Turno | null>(null);
+  const [vista, setVista] = useVistaAgenda();
 
   // médicos y sus horarios cambian poco: se cargan una vez
   const { data: columnas } = useCarga<Columna[]>(async () => {
@@ -64,6 +67,7 @@ export default function Turnos() {
           <option value="">Todos los médicos</option>
           {columnas?.map(({ medico: m }) => <option key={m.id} value={m.id}>{m.apellido}, {m.nombre}</option>)}
         </select>
+        <SelectorVista vista={vista} onCambiar={setVista} />
         <button className="btn-primario" onClick={() => setNuevo({ medico_id: medicoId, fecha: fecha < hoyISO() ? hoyISO() : fecha })}>
           <Plus size={17} /> Dar turno
         </button>
@@ -89,8 +93,12 @@ export default function Turnos() {
         <div className="tarjeta"><Vacio titulo="Nadie atiende este día">Elegí otra fecha con las flechas.</Vacio></div>
       ) : (
         <div className={cargando ? 'opacity-70' : ''}>
-          <AgendaDia fecha={fecha} columnas={visibles} turnos={delDia} onTurno={setAbierto}
-            onLibre={(id, h) => setNuevo({ medico_id: String(id), fecha, hora: h })} />
+          {vista === 'grilla' ? (
+            <AgendaDia fecha={fecha} columnas={visibles} turnos={delDia} onTurno={setAbierto} reservado={19}
+              onLibre={(id, h) => setNuevo({ medico_id: String(id), fecha, hora: h })} />
+          ) : (
+            <AgendaLista columnas={visibles} turnos={delDia} onTurno={setAbierto} reservado={19} />
+          )}
         </div>
       )}
 
