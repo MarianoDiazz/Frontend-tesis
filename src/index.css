@@ -68,3 +68,31 @@ table tbody tr { @apply border-regla-suave; }
 /* Panel lateral: entra desde la derecha cuando se abre un turno */
 @keyframes entrar-derecha { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .panel-entrar { animation: entrar-derecha .18s ease-out; }
+
+/* ---------- Página de inicio ---------- */
+/* entrada de la portada, escalonada con --retardo */
+@keyframes subir { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+.entrar { animation: subir .7s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--retardo, 0s); }
+
+/* secciones que aparecen al hacer scroll (useRevelar agrega .visible) */
+.revelar { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); transition-delay: var(--retardo, 0s); }
+.revelar.visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .revelar { opacity: 1; transform: none; } }
+
+/* manchas de luz de la portada y tarjeta flotando */
+@keyframes deriva { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(30px, -24px) scale(1.08); } }
+.deriva { animation: deriva 14s ease-in-out infinite; }
+@keyframes flotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.flotar { animation: flotar 6s ease-in-out infinite; }
+
+/* texto con brillo que recorre */
+@keyframes brillo { to { background-position: 200% center; } }
+.texto-brillo {
+  background: linear-gradient(90deg, #6ee7b7, #a7f3d0, #fde68a, #6ee7b7) 0 center / 200% auto;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: brillo 6s linear infinite;
+}
+
+/* botón de WhatsApp: onda que late */
+@keyframes onda { from { transform: scale(1); opacity: .55; } to { transform: scale(1.7); opacity: 0; } }
+.onda::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: onda 2s ease-out infinite; z-index: -1; }

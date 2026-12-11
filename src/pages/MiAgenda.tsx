@@ -1,24 +1,33 @@
-import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { api, erroresCampos, mensajeError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useCarga } from '../hooks/useCarga';
 import { AlertaError, BotonCarga, Campo, Cargando, Modal, Vacio } from '../components/ui';
-import AgendaDia, { type Columna } from '../components/AgendaDia';
+import AgendaLista, { type Columna } from '../components/AgendaLista';
 import DetalleTurno from '../components/DetalleTurno';
 import { atiendeEseDia } from './Turnos';
 import { fechaLarga, hora, hoyISO, sumarDias } from '../utils/formato';
 import type { Turno } from '../types';
 
-// Agenda del médico logueado: su día en grilla y el siguiente paciente a mano
+// Agenda del médico logueado: su día en lista y el siguiente paciente a mano
 export default function MiAgenda() {
   const { usuario } = useAuth();
   const toast = useToast();
   const [fecha, setFecha] = useState(hoyISO());
   const [abierto, setAbierto] = useState<Turno | null>(null);
   const [atendiendo, setAtendiendo] = useState<Turno | null>(null);
+
+  // Enlace del asistente: /mi-agenda?fecha=aaaa-mm-dd
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const f = params.get('fecha');
+    if (!f) return;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(f)) setFecha(f);
+    setParams({}, { replace: true });
+  }, [params, setParams]);
 
   const { data: columna } = useCarga<Columna>(async () => {
     const [m, h] = await Promise.all([
@@ -65,7 +74,7 @@ export default function MiAgenda() {
           {!columna || (cargando && !turnos) ? <Cargando /> : !atiendeEseDia([columna], fecha) && lista.length === 0 ? (
             <div className="tarjeta"><Vacio titulo="No atendés este día">Tus días de atención están en Horarios.</Vacio></div>
           ) : (
-            <AgendaDia fecha={fecha} columnas={[columna]} turnos={turnos || []} onTurno={setAbierto} />
+            <AgendaLista fecha={fecha} columnas={[columna]} turnos={turnos || []} onTurno={setAbierto} />
           )}
         </div>
 

@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../context/ToastContext';
 import { useCarga } from '../hooks/useCarga';
-import { AlertaError, Cargando, Vacio, COLOR_ESTADO, TEXTO_ESTADO } from '../components/ui';
-import AgendaDia, { type Columna } from '../components/AgendaDia';
+import { AlertaError, Cargando, Vacio } from '../components/ui';
+import AgendaLista, { type Columna } from '../components/AgendaLista';
 import DetalleTurno from '../components/DetalleTurno';
 import { NuevoTurnoModal, ReprogramarModal } from '../components/TurnoModales';
 import { fechaLarga, hora, hoyISO, sumarDias } from '../utils/formato';
-import type { EstadoTurno, Horario, Medico, Turno } from '../types';
+import type { Horario, Medico, Turno } from '../types';
 
 // ¿Algún médico atiende ese día? (1 = lunes ... 7 = domingo)
 export function atiendeEseDia(columnas: Columna[], fecha: string) {
@@ -16,7 +17,7 @@ export function atiendeEseDia(columnas: Columna[], fecha: string) {
   return columnas.some((c) => c.horarios.some((h) => h.dia_semana === d));
 }
 
-// Agenda de recepción: todos los médicos del día en columnas
+// Agenda de recepción: los turnos del día de todos los médicos, en lista
 export default function Turnos() {
   const toast = useToast();
   const [fecha, setFecha] = useState(hoyISO());
@@ -24,6 +25,24 @@ export default function Turnos() {
   const [nuevo, setNuevo] = useState<{ medico_id?: string; fecha?: string; hora?: string } | null>(null);
   const [abierto, setAbierto] = useState<Turno | null>(null);
   const [reprogramar, setReprogramar] = useState<Turno | null>(null);
+
+  // Enlaces del asistente: /turnos?fecha=aaaa-mm-dd  y  /turnos?nuevo=1&medico=1&fecha=...&hora=10:20
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const f = params.get('fecha');
+    const fechaOk = f && /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : null;
+    if (!fechaOk && !params.get('nuevo')) return;
+    if (fechaOk) setFecha(fechaOk);
+    if (params.get('nuevo')) {
+      const h = params.get('hora');
+      setNuevo({
+        medico_id: params.get('medico') || '',
+        fecha: fechaOk || hoyISO(),
+        hora: h && /^\d{2}:\d{2}$/.test(h) ? `${h}:00` : undefined,
+      });
+    }
+    setParams({}, { replace: true });
+  }, [params, setParams]);
 
   // médicos y sus horarios cambian poco: se cargan una vez
   const { data: columnas } = useCarga<Columna[]>(async () => {
@@ -36,13 +55,7 @@ export default function Turnos() {
   );
 
   const delDia = (turnos || []).filter((t) => !medicoId || String(t.medico_id) === medicoId);
-  // con "Todos", solo muestro las columnas de quienes atienden ese día (o tienen algún turno)
   const elegidos = (columnas || []).filter((c) => !medicoId || String(c.medico.id) === medicoId);
-  const visibles = medicoId ? elegidos
-    : elegidos.filter((c) => atiendeEseDia([c], fecha) || delDia.some((t) => t.medico_id === c.medico.id));
-  const ausentes = elegidos.filter((c) => !visibles.includes(c));
-  const activos = delDia.filter((t) => t.estado !== 'CANCELADO');
-  const conteo = (e: EstadoTurno) => delDia.filter((t) => t.estado === e).length;
   const esHoy = fecha === hoyISO();
 
   return (
@@ -69,27 +82,12 @@ export default function Turnos() {
         </button>
       </div>
 
-      {/* resumen del día en una línea, que además sirve de referencia de colores */}
-      <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-tinta-700">
-        <span><b className="tabular text-tinta-900">{activos.length}</b> turnos</span>
-        {(['PENDIENTE', 'CONFIRMADO', 'ATENDIDO', 'AUSENTE', 'CANCELADO'] as EstadoTurno[]).map((e) => (
-          <span key={e} className="inline-flex items-center gap-1.5">
-            <span className={`size-2.5 rounded-sm ${COLOR_ESTADO[e].punto}`} />
-            {TEXTO_ESTADO[e]} <span className="tabular text-tinta-500">{conteo(e)}</span>
-          </span>
-        ))}
-        <span className="ml-auto hidden text-tinta-500 md:inline">
-          {ausentes.length > 0 && <>No atiende{ausentes.length > 1 ? 'n' : ''} este día: {ausentes.map((c) => c.medico.apellido).join(', ')}. </>}
-          Tocá un horario libre para dar un turno.
-        </span>
-      </div>
-
       <AlertaError mensaje={error} />
-      {!columnas || (cargando && !turnos) ? <Cargando /> : !atiendeEseDia(visibles, fecha) && delDia.length === 0 ? (
+      {!columnas || (cargando && !turnos) ? <Cargando /> : !atiendeEseDia(elegidos, fecha) && delDia.length === 0 ? (
         <div className="tarjeta"><Vacio titulo="Nadie atiende este día">Elegí otra fecha con las flechas.</Vacio></div>
       ) : (
         <div className={cargando ? 'opacity-70' : ''}>
-          <AgendaDia fecha={fecha} columnas={visibles} turnos={delDia} onTurno={setAbierto}
+          <AgendaLista fecha={fecha} columnas={elegidos} turnos={delDia} onTurno={setAbierto}
             onLibre={(id, h) => setNuevo({ medico_id: String(id), fecha, hora: h })} />
         </div>
       )}

@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import type { Rol } from '../types';
 import { Cargando } from './ui';
 import BuscarRapido from './BuscarRapido';
+import Asistente from './Asistente';
 
 interface Item { to: string; texto: string; roles: Rol[] }
 
@@ -48,7 +49,12 @@ export default function Layout() {
   const location = useLocation();
 
   if (cargando) return <Cargando />;
-  if (!usuario) return <Navigate to="/login" state={{ desde: location.pathname }} replace />;
+  // sin sesión: la raíz muestra la página pública; cualquier otra pantalla pide login
+  if (!usuario) {
+    return location.pathname === '/'
+      ? <Navigate to="/inicio" replace />
+      : <Navigate to="/login" state={{ desde: location.pathname }} replace />;
+  }
 
   const items = MENU.filter((m) => m.roles.includes(usuario.rol));
   const config = ADMIN_MENU.filter((m) => m.roles.includes(usuario.rol));
@@ -120,6 +126,9 @@ export default function Layout() {
       <main className="mx-auto max-w-[1400px] px-4 py-6 sm:px-8 sm:py-8">
         <Outlet />
       </main>
+
+      {/* asistente: botón flotante abajo a la derecha, para todos los roles */}
+      <Asistente />
     </div>
   );
 }

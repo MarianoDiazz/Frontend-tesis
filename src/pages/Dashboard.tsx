@@ -3,7 +3,7 @@ import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useCarga } from '../hooks/useCarga';
 import { AlertaError, Cargando, EstadoBadge, Vacio } from '../components/ui';
-import type { Columna } from '../components/AgendaDia';
+import type { Columna } from '../components/AgendaLista';
 import { fechaLarga, hora, hoyISO, sumarDias } from '../utils/formato';
 import type { EstadoTurno, Horario, Medico, Turno } from '../types';
 

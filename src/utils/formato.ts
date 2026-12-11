@@ -20,6 +20,10 @@ export function fechaCorta(iso?: string | null) {
   return `${d}/${m}/${y}`;
 }
 
+// Cambia las fechas aaaa-mm-dd que aparezcan dentro de un texto libre por dd/mm/aaaa
+// (ej. el detalle de la auditoría en registros viejos)
+export const fechasEnTexto = (txt?: string | null) => (txt || '').replace(/(\d{4})-(\d{2})-(\d{2})/g, '$3/$2/$1');
+
 // "2026-10-21" -> "miércoles 21 de octubre"
 export function fechaLarga(iso: string) {
   const [y, m, d] = iso.split('-').map(Number);

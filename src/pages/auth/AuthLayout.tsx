@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { Marca } from '../../components/Layout';
 
 // Un pedazo de agenda dibujado: el mismo lenguaje visual que la pantalla de turnos
@@ -48,7 +50,7 @@ export default function AuthLayout({ titulo, subtitulo, children }: {
   return (
     <div className="grid min-h-screen bg-white lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <section className="relative hidden flex-col justify-between overflow-hidden bg-verde-600 px-14 py-12 lg:flex">
-        <Marca claro />
+        <Link to="/inicio" className="self-start" aria-label="Ir a la página de inicio"><Marca claro /></Link>
         <div className="w-full max-w-md">
           <AgendaIlustrada />
         </div>
@@ -60,9 +62,12 @@ export default function AuthLayout({ titulo, subtitulo, children }: {
         </div>
       </section>
 
-      <section className="flex items-center justify-center px-6 py-12">
+      <section className="relative flex items-center justify-center px-6 py-12">
+        <Link to="/inicio" className="absolute left-6 top-6 inline-flex items-center gap-1.5 text-[14px] font-semibold text-tinta-500 hover:text-tinta-900">
+          <ArrowLeft size={16} /> Volver al inicio
+        </Link>
         <div className="w-full max-w-sm">
-          <div className="mb-10 lg:hidden"><Marca /></div>
+          <div className="mb-10 lg:hidden"><Link to="/inicio"><Marca /></Link></div>
           <h1 className="text-[28px] font-bold tracking-tight">{titulo}</h1>
           <p className="mb-8 mt-1 text-[15px] text-tinta-500">{subtitulo}</p>
           {children}

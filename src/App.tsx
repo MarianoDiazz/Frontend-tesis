@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import Layout, { SoloRoles } from './components/Layout';
+import Inicio from './pages/Inicio';
 import Login from './pages/auth/Login';
 import OlvideClave from './pages/auth/OlvideClave';
 import ResetClave from './pages/auth/ResetClave';
@@ -25,6 +26,7 @@ export default function App() {
       <AuthProvider>
         <ToastProvider>
           <Routes>
+            <Route path="/inicio" element={<Inicio />} />
             <Route path="/login" element={<Login />} />
             <Route path="/olvide-clave" element={<OlvideClave />} />
             <Route path="/reset-password" element={<ResetClave />} />

@@ -1,7 +1,7 @@
 import { api } from '../api/client';
 import { useCarga } from '../hooks/useCarga';
 import { AlertaError, Cargando, Encabezado } from '../components/ui';
-import { fechaHora } from '../utils/formato';
+import { fechaHora, fechasEnTexto } from '../utils/formato';
 import type { Auditoria as Registro } from '../types';
 
 // Registro de quién hizo qué. Sirve para control interno y para detectar errores.
@@ -25,7 +25,7 @@ export default function Auditoria() {
                   <td className="px-4 py-2.5">{a.usuario || '-'}</td>
                   <td className="px-4 py-2.5 font-medium">{a.accion}</td>
                   <td className="px-4 py-2.5">{a.entidad}{a.entidad_id ? ` #${a.entidad_id}` : ''}</td>
-                  <td className="px-4 py-2.5 text-tinta-500">{a.detalle || ''}</td>
+                  <td className="px-4 py-2.5 text-tinta-500">{fechasEnTexto(a.detalle)}</td>
                 </tr>
               ))}
             </tbody>
