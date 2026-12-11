@@ -49,7 +49,12 @@ export default function Layout() {
   const location = useLocation();
 
   if (cargando) return <Cargando />;
-  if (!usuario) return <Navigate to="/login" state={{ desde: location.pathname }} replace />;
+  // sin sesión: la raíz muestra la página pública; cualquier otra pantalla pide login
+  if (!usuario) {
+    return location.pathname === '/'
+      ? <Navigate to="/inicio" replace />
+      : <Navigate to="/login" state={{ desde: location.pathname }} replace />;
+  }
 
   const items = MENU.filter((m) => m.roles.includes(usuario.rol));
   const config = ADMIN_MENU.filter((m) => m.roles.includes(usuario.rol));
